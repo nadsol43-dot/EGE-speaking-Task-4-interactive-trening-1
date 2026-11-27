@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task 4 Trainer: Advantages and Drawbacks (B1)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f3f6fb;color:#222}
+header{background:#1a3c6e;color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{font-size:19px;margin:0}
+#total{background:#fff;color:#1a3c6e;border-radius:14px;padding:5px 14px;font-weight:bold}
+.layout{display:flex;gap:16px;padding:16px;max-width:1150px;margin:0 auto}
+nav{width:260px;flex-shrink:0}
+nav button{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border:2px solid #c9d6e6;background:#fff;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.active{border-color:#1a3c6e;background:#e8eef7;font-weight:bold}
+nav button .sc{float:right;font-size:12px;color:#3a7d44;font-weight:bold}
+main{flex:1;background:#fff;border-radius:10px;padding:18px;border:1px solid #c9d6e6;min-width:0}
+h2{margin:0 0 6px;color:#1a3c6e;font-size:21px}
+.instr{background:#eef3fa;border-left:4px solid #1a3c6e;padding:8px 12px;margin:8px 0 14px}
+.ru{display:none;color:#6a4a00;font-size:13px;font-style:italic;margin-top:3px}
+.show-ru .ru{display:block}
+.chip .ru{display:none}.show-ru .chip .ru{display:block}
+.block{border:1px solid #dde5f0;border-radius:8px;padding:10px;margin:12px 0}
+.block h3{margin:0 0 8px;font-size:15px;color:#284f7f}
+.pool{min-height:46px;background:#fafbfd;border:2px dashed #b7c6dc;border-radius:8px;padding:6px;display:flex;flex-wrap:wrap;gap:6px}
+.zones{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.zone{flex:1;min-width:200px;min-height:70px;border:2px solid #9db4d3;border-radius:8px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.zone .lab{width:100%;font-weight:bold;font-size:13px;color:#1a3c6e}
+.zone.adv{background:#eef7ee}.zone.dr{background:#fdf0ee}
+.slots{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.slots .zone{min-width:150px;min-height:54px;background:#fff}
+.chip{background:#fff;border:2px solid #7d97bd;border-radius:16px;padding:6px 12px;cursor:grab;font-size:14px;user-select:none}
+.chip.sel{background:#fff3c4;border-color:#d69b00}
+.chip.ok{border-color:#3a7d44;background:#dff2e0}.chip.bad{border-color:#c0392b;background:#fbe0dc}
+.q{margin:10px 0;padding:8px;border-bottom:1px solid #eef}
+.q label{display:block;margin:4px 0;cursor:pointer;padding:3px 6px;border-radius:5px}
+.q label.ok{background:#dff2e0}.q label.bad{background:#fbe0dc}
+select,textarea{font-size:14px;padding:4px;border:2px solid #9db4d3;border-radius:6px}
+select.ok{border-color:#3a7d44;background:#dff2e0}select.bad{border-color:#c0392b;background:#fbe0dc}
+textarea{width:100%;min-height:54px;margin-top:5px}
+.btns{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.btns button{padding:9px 16px;border:0;border-radius:7px;cursor:pointer;font-size:14px;font-weight:bold;color:#fff;background:#1a3c6e}
+.btns .b2{background:#6b7f99}.btns .b3{background:#3a7d44}.btns .b4{background:#b0741a}
+#fb{margin-top:12px;font-weight:bold;padding:8px 12px;border-radius:6px;background:#f3f6fb}
+.fbline{font-size:13px;margin-top:4px;font-weight:normal}
+.good{color:#3a7d44}.badc{color:#c0392b}
+@media(max-width:800px){.layout{flex-direction:column}nav{width:100%}}
+</style></head><body>
+<header><h1>Task 4 Trainer: finding advantages and drawbacks (B1)</h1><div id="total">Total: 0 / 0</div></header>
+<div class="layout"><nav id="nav"></nav><main id="main"></main></div>
+<script>
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const main=document.getElementById('main'),nav=document.getElementById('nav');
+const scores={};let current=0;
+
+/* ---------- DnD engine ---------- */
+function dndBlock(b,title,chips,zones,slots){
+  const pool=shuffle(chips).map(c=>`<div class="chip" data-id="${c.id}" data-block="${b}" data-zone="${c.zone}">${c.text}<span class="ru">${c.ru||''}</span></div>`).join('');
+  const z=zones.map(z=>`<div class="zone ${z.cls||''}" data-block="${b}" data-name="${z.name}" ${z.cap?`data-cap="${z.cap}"`:''}><div class="lab">${z.label}</div></div>`).join('');
+  return `<div class="block"><h3>${title}</h3><div class="pool" data-block="${b}"></div><div class="${slots?'slots':'zones'}">${z}</div></div>`.replace('<div class="pool" data-block="'+b+'"></div>','<div class="pool" data-block="'+b+'">'+pool+'</div>');
+}
+function initDnD(root){
+  let sel=null,drag=null;
+  const place=(c,z)=>{
+    if(!c||c.dataset.block!==z.dataset.block)return;
+    const cap=z.dataset.cap?+z.dataset.cap:0;
+    if(cap){const occ=[...z.querySelectorAll(':scope > .chip')].filter(x=>x!==c);
+      if(occ.length>=cap){const pool=root.querySelector(`.pool[data-block="${z.dataset.block}"]`);occ.forEach(o=>pool.appendChild(o));}}
+    z.appendChild(c);c.classList.remove('ok','bad');
+  };
+  root.querySelectorAll('.chip').forEach(c=>{
+    c.draggable=true;
+    c.addEventListener('dragstart',e=>{drag=c;e.dataTransfer.setData('text/plain',c.dataset.id)});
+    c.addEventListener('click',e=>{e.stopPropagation();if(sel===c){c.classList.remove('sel');sel=null;return}
+      if(sel)sel.classList.remove('sel');sel=c;c.classList.add('sel')});
+  });
+  root.querySelectorAll('.zone,.pool').forEach(z=>{
+    z.addEventListener('dragover',e=>e.preventDefault());
+    z.addEventListener('drop',e=>{e.preventDefault();place(drag,z);drag=null});
+    z.addEventListener('click',()=>{if(sel){place(sel,z);sel.classList.remove('sel');sel=null}});
+  });
+}
+function checkDnD(root){
+  let ok=0,n=0;
+  root.querySelectorAll('.chip').forEach(c=>{n++;const good=c.parentElement.dataset.name===c.dataset.zone;
+    c.classList.remove('ok','bad');c.classList.add(good?'ok':'bad');if(good)ok++});
+  return ok;
+}
+function showDnD(root){
+  root.querySelectorAll('.chip').forEach(c=>{const z=root.querySelector(`.zone[data-block="${c.dataset.block}"][data-name="${c.dataset.zone}"]`);if(z)z.appendChild(c)});
+  checkDnD(root);
+}
+
+/* ---------- DATA ---------- */
+const sortSets=[
+ {t:"Online learning (Education)",items:[
+  ["You can study at any time.","Можно учиться в любое время.","a"],["You do not need to travel to school.","Не нужно ехать в школу.","a"],["You can repeat a lesson many times.","Можно много раз пересматривать урок.","a"],
+  ["It is easy to get distracted.","Легко отвлечься.","d"],["You may feel lonely without classmates.","Можно почувствовать одиночество без одноклассников.","d"],["Internet problems can spoil a lesson.","Проблемы с интернетом могут испортить урок.","d"]]},
+ {t:"Jogging (Healthy lifestyle)",items:[
+  ["It keeps you fit.","Помогает поддерживать форму.","a"],["It is free.","Это бесплатно.","a"],["It helps you reduce stress.","Помогает снять стресс.","a"],
+  ["It can be tiring.","Может быть утомительно.","d"],["Bad weather can spoil your run.","Плохая погода может испортить пробежку.","d"],["You can hurt your knees.","Можно повредить колени.","d"]]},
+ {t:"Travelling by plane (Travelling)",items:[
+  ["It is very fast.","Это очень быстро.","a"],["You can reach distant countries.","Можно добраться до далёких стран.","a"],["You can see beautiful views from above.","Можно увидеть красивые виды сверху.","a"],
+  ["Tickets can be expensive.","Билеты могут быть дорогими.","d"],["Airports are often crowded.","В аэропортах часто многолюдно.","d"],["Flights are harmful for the environment.","Полёты вредят окружающей среде.","d"]]}
+];
+const mcq=[
+ ["What is the best advantage of shopping online?","Какое лучшее преимущество онлайн-шопинга?",[["You can compare prices easily.","Легко сравнивать цены."],["Parcels can arrive late.","Посылки могут прийти поздно."],["You cannot try clothes on.","Нельзя примерить одежду."]],0],
+ ["What is a possible drawback of camping?","Какой возможный недостаток кемпинга?",[["It is good for your health.","Это полезно для здоровья."],["It can be uncomfortable in bad weather.","Может быть неудобно в плохую погоду."],["You can enjoy fresh air.","Можно дышать свежим воздухом."]],1],
+ ["What is an advantage of travelling by train?","Какое преимущество путешествия на поезде?",[["Trains are sometimes late.","Поезда иногда опаздывают."],["You can relax and look out of the window.","Можно расслабиться и смотреть в окно."],["It can take a long time.","Это может занять много времени."]],1],
+ ["What is a drawback of playing computer games?","Какой недостаток компьютерных игр?",[["It can be a lot of fun.","Это может быть очень весело."],["It helps you meet friends online.","Помогает знакомиться с друзьями онлайн."],["You may spend too much time in front of a screen.","Можно слишком много времени проводить перед экраном."]],2],
+ ["What is an advantage of studying in a classroom?","Какое преимущество учёбы в классе?",[["You can ask the teacher questions at once.","Можно сразу задать вопрос учителю."],["You must get up early.","Нужно рано вставать."],["You have to travel to school.","Нужно добираться до школы."]],0],
+ ["What is a drawback of eating fast food every day?","Какой недостаток ежедневного фастфуда?",[["It is quick and cheap.","Это быстро и дёшево."],["It can be bad for your health.","Это может вредить здоровью."],["It is popular with teenagers.","Это популярно среди подростков."]],1],
+ ["What is an advantage of reading books in your free time?","Какое преимущество чтения книг в свободное время?",[["Books can be heavy.","Книги могут быть тяжёлыми."],["It develops your imagination.","Это развивает воображение."],["Some books are too long.","Некоторые книги слишком длинные."]],1],
+ ["What is a drawback of a weekend in a big city?","Какой недостаток выходных в большом городе?",[["There are many places to visit.","Много мест для посещения."],["Streets can be noisy and crowded.","Улицы могут быть шумными и людными."],["You can go to museums.","Можно сходить в музеи."]],1]
+];
+const gapOpts=["because","so","but","however","for example","although"];
+const gaps=[
+ ["Hiking is good for your health","because","it involves regular physical activity.","Поход полезен для здоровья, потому что это регулярная физическая активность."],
+ ["Camping is cheap,","so","many families choose it for holidays.","Кемпинг дешёвый, поэтому многие семьи выбирают его для отпуска."],
+ ["Online lessons are flexible,","but","some students find it hard to concentrate.","Онлайн-уроки гибкие, но некоторым ученикам трудно сосредоточиться."],
+ ["Shopping centres are comfortable.","however","they can be crowded at weekends.","Торговые центры удобные. Однако по выходным там бывает многолюдно."],
+ ["Reading develops imagination.","for example","you can learn new words from stories.","Чтение развивает воображение. Например, можно выучить новые слова из рассказов."],
+ ["","although","travelling by train is slower, it is more comfortable.","Хотя путешествовать на поезде медленнее, это удобнее."],
+ ["Swimming is useful","because","it strengthens many muscles.","Плавание полезно, потому что укрепляет многие мышцы."],
+ ["Cinemas are fun,","but","tickets can be expensive.","В кино весело, но билеты могут быть дорогими."]
+];
+const order=[
+ [["Walking in the park","is a good way to relax","because you can enjoy fresh air and quiet."],"Прогулка в парке — хороший способ расслабиться, потому что можно наслаждаться свежим воздухом и тишиной."],
+ [["Shopping at weekends","can be tiring","because shops are often crowded."],"Шопинг в выходные может утомлять, потому что магазины часто переполнены."],
+ [["Travelling by train","is comfortable","because you can relax and look out of the window."],"Путешествие на поезде удобно, потому что можно расслабиться и смотреть в окно."],
+ [["Studying online","can be difficult","because it is easy to get distracted."],"Учиться онлайн может быть трудно, потому что легко отвлечься."],
+ [["Playing team sports","helps people make friends","because players communicate all the time."],"Командные виды спорта помогают заводить друзей, потому что игроки всё время общаются."]
+];
+const writeTasks=[
+ {topic:"Healthy lifestyle",act:"swimming",keys:["swim"],type:"a",ru:"Напишите одно преимущество плавания.",model:"Swimming is good for your health because it strengthens many muscles."},
+ {topic:"Shopping",act:"online shopping",keys:["online","shopping","shop"],type:"d",ru:"Напишите один недостаток онлайн-шопинга.",model:"Online shopping can be a problem because you cannot try things on before you buy them."},
+ {topic:"Travelling",act:"travelling by plane",keys:["plane","fly","flight","travel","airport"],type:"a",ru:"Напишите одно преимущество путешествия на самолёте.",model:"Travelling by plane is useful because it saves a lot of time on long trips."},
+ {topic:"Education",act:"learning online",keys:["online","learn","lesson","study","internet"],type:"d",ru:"Напишите один недостаток онлайн-обучения.",model:"Learning online can be difficult because students may get distracted at home."},
+ {topic:"Free time",act:"playing computer games",keys:["game","play","computer","screen"],type:"d",ru:"Напишите один недостаток компьютерных игр.",model:"Playing computer games can be harmful because people may spend too much time in front of a screen."}
+];
+const posW=["good","useful","healthy","cheap","convenient","enjoyable","helps","help","fast","comfortable","relax","fun","improve","develop","save","saves","easy","learn","strengthen","exciting","flexible","interesting","fresh","friends","quick","free","benefit"];
+const negW=["can be","may","tiring","expensive","dangerous","boring","difficult","harmful","stressful","crowded","distracted","takes","lonely","tired","bad","risky","problem","waste","noisy","cannot","too much","hard","unhealthy"];
+const relevance=[
+ ["Camping lets you relax in nature.","Кемпинг позволяет расслабиться на природе.",1],
+ ["Camping can be uncomfortable if the weather is bad.","Кемпинг может быть неудобным в плохую погоду.",1],
+ ["Cinemas show new films, so it is easy to have fun with friends.","В кино показывают новые фильмы, так что легко весело провести время с друзьями.",1],
+ ["Cinema tickets can be expensive.","Билеты в кино могут быть дорогими.",1],
+ ["Camping equipment is made of nylon.","Снаряжение для кемпинга сделано из нейлона.",0],
+ ["The first cinema opened more than 100 years ago.","Первый кинотеатр открылся более 100 лет назад.",0],
+ ["My teacher likes camping.","Моему учителю нравится кемпинг.",0],
+ ["Many people go to school on weekdays.","Многие ходят в школу по будням.",0]
+];
+
+/* ---------- EXERCISES ---------- */
+const EX=[];
+function fb(root,msg){root.querySelector('#fb').innerHTML=msg}
+
+EX.push({title:"1. Sort the ideas",topics:"Education, Healthy lifestyle, Travelling",max:18,
+ instr:"Drag each idea into the correct box: Advantage or Drawback. (You can also click an idea, then click a box.)",
+ ru:"Перетащите каждую идею в нужную колонку: преимущество или недостаток. (Можно кликнуть на идею, затем на колонку.)",
+ render(r){r.innerHTML=sortSets.map((s,i)=>dndBlock('s'+i,s.t,s.items.map((x,j)=>({id:`s${i}_${j}`,text:x[0],ru:x[1],zone:x[2]})),
+   [{name:'a',label:'Advantages',cls:'adv'},{name:'d',label:'Drawbacks',cls:'dr'}])).join('');initDnD(r)},
+ check(r){return checkDnD(r)},show(r){showDnD(r)}});
+
+EX.push({title:"2. Choose the best idea",topics:"Shopping, Travelling, Free time, Education, Food",max:8,
+ instr:"Choose the correct answer for each question.",ru:"Выберите правильный ответ на каждый вопрос.",
+ render(r){r.innerHTML=mcq.map((q,i)=>`<div class="q" data-i="${i}"><b>${i+1}. ${q[0]}</b><div class="ru">${q[1]}</div>`+
+   q[2].map((o,j)=>`<label data-j="${j}"><input type="radio" name="q${i}" value="${j}"> ${o[0]}<span class="ru">${o[1]}</span></label>`).join('')+`</div>`).join('')},
+ check(r){let ok=0;r.querySelectorAll('.q').forEach(q=>{const i=+q.dataset.i;const v=q.querySelector('input:checked');
+   q.querySelectorAll('label').forEach(l=>l.classList.remove('ok','bad'));
+   if(v){const good=+v.value===mcq[i][3];if(good)ok++;v.parentElement.classList.add(good?'ok':'bad')}});return ok},
+ show(r){r.querySelectorAll('.q').forEach(q=>{const i=+q.dataset.i;q.querySelector(`input[value="${mcq[i][3]}"]`).checked=true});this.check(r)}});
+
+EX.push({title:"3. Link the ideas",topics:"Healthy lifestyle, Ideal weekend, Shopping, Education, Free time",max:8,
+ instr:"Choose the best linking word for each sentence: because, so, but, however, for example, although.",
+ ru:"Выберите подходящее связующее слово: because (потому что), so (поэтому), but (но), however (однако), for example (например), although (хотя).",
+ render(r){r.innerHTML=gaps.map((g,i)=>`<div class="q" data-i="${i}">${i+1}. ${g[0]} <select data-i="${i}"><option value="">...</option>${gapOpts.map(o=>`<option>${o}</option>`).join('')}</select> ${g[2]}<div class="ru">${g[3]}</div></div>`).join('')},
+ check(r){let ok=0;r.querySelectorAll('select').forEach(s=>{s.classList.remove('ok','bad');if(!s.value)return;const good=s.value===gaps[+s.dataset.i][1];if(good)ok++;s.classList.add(good?'ok':'bad')});return ok},
+ show(r){r.querySelectorAll('select').forEach(s=>s.value=gaps[+s.dataset.i][1]);this.check(r)}});
+
+EX.push({title:"4. Build an argument",topics:"Free time, Ideal weekend, Travelling, Education, Sport",max:5,
+ instr:"Put the parts in the correct order: ACTIVITY + opinion + because + reason.",
+ ru:"Расставьте части в правильном порядке: занятие + мнение + because + причина.",
+ render(r){r.innerHTML=order.map((o,i)=>dndBlock('o'+i,`Sentence ${i+1}`,o[0].map((t,j)=>({id:`o${i}_${j}`,text:t,zone:'p'+j})),
+   [0,1,2].map(j=>({name:'p'+j,label:['1','2','3'][j],cap:1})),true).replace('</div></div>','</div><div class="ru">'+o[1]+'</div></div>')).join('');initDnD(r)},
+ check(r){let pts=0;r.querySelectorAll('.block').forEach(b=>{const chips=[...b.querySelectorAll('.chip')];let all=true;
+   chips.forEach(c=>{const good=c.parentElement.dataset.name===c.dataset.zone;c.classList.remove('ok','bad');c.classList.add(good?'ok':'bad');if(!good)all=false});if(all)pts++});return pts},
+ show(r){showDnD(r)}});
+
+EX.push({title:"5. Write your own",topics:"Healthy lifestyle, Shopping, Travelling, Education, Free time",max:20,
+ instr:"Write ONE full sentence with a reason (because / for example / so). Auto-check looks for: the activity, a reason, an advantage or drawback idea, and at least 8 words.",
+ ru:"Напишите ОДНО полное предложение с причиной (because / for example / so). Автопроверка ищет: название занятия, причину, идею плюса/минуса и не менее 8 слов.",
+ render(r){r.innerHTML=writeTasks.map((t,i)=>`<div class="q" data-i="${i}"><b>${i+1}. ${t.topic}: write one ${t.type==='a'?'ADVANTAGE':'DRAWBACK'} of ${t.act}.</b><div class="ru">${t.ru}</div>
+   <textarea placeholder="${t.type==='a'?'e.g. ... is good/useful/convenient because ...':'e.g. ... can be tiring/expensive/difficult because ...'}"></textarea><div class="fbline"></div></div>`).join('')},
+ check(r){let total=0;r.querySelectorAll('.q').forEach(q=>{const t=writeTasks[+q.dataset.i];const s=q.querySelector('textarea').value.trim().toLowerCase();const out=q.querySelector('.fbline');
+   if(!s){out.innerHTML='<span class="badc">Write a sentence first.</span>';return}
+   const c1=t.keys.some(k=>s.includes(k)),c2=/\b(because|for example|so|as|since)\b/.test(s),c3=(t.type==='a'?posW:negW).some(w=>s.includes(w)),c4=s.split(/\s+/).length>=8;
+   const f=[[c1,'mentions the activity'],[c2,'gives a reason (because / for example / so)'],[c3,t.type==='a'?'expresses an advantage':'expresses a drawback'],[c4,'is long enough (8+ words)']];
+   total+=f.filter(x=>x[0]).length;
+   out.innerHTML=f.map(x=>`<span class="${x[0]?'good':'badc'}">${x[0]?'✔':'✘'} ${x[1]}</span>`).join('<br>')+`<br>Model: <i>${t.model}</i>`}); return total},
+ show(r){r.querySelectorAll('.q').forEach(q=>{q.querySelector('textarea').value=writeTasks[+q.dataset.i].model});this.check(r)}});
+
+EX.push({title:"6. Project: choose useful ideas",topics:"Ideal weekend, Free time",max:8,
+ instr:"Project 'Ideal weekend': the photos show camping and going to the cinema. Tick ONLY the ideas that are useful for talking about advantages and drawbacks of these two activities.",
+ ru:"Проект «Идеальные выходные»: на фото кемпинг и поход в кино. Отметьте ТОЛЬКО идеи, полезные для разговора о преимуществах и недостатках этих занятий.",
+ render(r){r.innerHTML=relevance.map((x,i)=>`<div class="q" data-i="${i}"><label><input type="checkbox"> ${x[0]}<span class="ru">${x[1]}</span></label></div>`).join('')},
+ check(r){let ok=0;r.querySelectorAll('.q').forEach(q=>{const i=+q.dataset.i,cb=q.querySelector('input'),l=q.querySelector('label');l.classList.remove('ok','bad');
+   const good=(cb.checked?1:0)===relevance[i][2];if(good)ok++;l.classList.add(good?'ok':'bad')});return ok},
+ show(r){r.querySelectorAll('.q').forEach(q=>{q.querySelector('input').checked=!!relevance[+q.dataset.i][2]});this.check(r)}});
+
+/* ---------- UI ---------- */
+function updateTotal(){const m=EX.reduce((a,e)=>a+e.max,0),s=Object.values(scores).reduce((a,b)=>a+b,0);
+  document.getElementById('total').textContent=`Total: ${s} / ${m}`;
+  [...nav.children].forEach((b,i)=>{b.querySelector('.sc').textContent=scores[i]!==undefined?`${scores[i]}/${EX[i].max}`:''})}
+function open(i){current=i;const e=EX[i];
+  [...nav.children].forEach((b,j)=>b.classList.toggle('active',j===i));
+  main.innerHTML=`<h2>${e.title}</h2><div style="font-size:13px;color:#555">Topics: ${e.topics}</div>
+   <div class="instr">${e.instr}<div class="ru">${e.ru}</div></div><div id="ex"></div>
+   <div class="btns"><button id="bc">Check</button><button class="b2" id="br">Try again</button><button class="b3" id="bs">Show answers</button><button class="b4" id="bt">🇷🇺 Translate</button></div><div id="fb"></div>`;
+  const ex=main.querySelector('#ex');e.render(ex);
+  main.querySelector('#bc').onclick=()=>{const s=e.check(ex);scores[i]=s;updateTotal();fb(main,`Score: ${s} / ${e.max} — ${s===e.max?'Excellent!':s>=e.max*0.7?'Good job! Check the red items and try again.':'Keep practising. Use the hint and try again.'}`)};
+  main.querySelector('#br').onclick=()=>{delete scores[i];updateTotal();open(i)};
+  main.querySelector('#bs').onclick=()=>{e.show(ex);fb(main,'Correct answers are shown. Press "Try again" to practise once more.')};
+  main.querySelector('#bt').onclick=()=>main.classList.toggle('show-ru');
+}
+EX.forEach((e,i)=>{const b=document.createElement('button');b.innerHTML=`${e.title}<span class="sc"></span>`;b.onclick=()=>open(i);nav.appendChild(b)});
+updateTotal();open(0);
+</script></body></html>
